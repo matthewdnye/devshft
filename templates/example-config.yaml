@@ -1,0 +1,45 @@
+# SHFT Configuration
+# Location: ~/.shft/config.yaml
+
+version: 1
+
+personas:
+  matt:
+    display: "Matt Nye — Principal"
+    type: human
+    color: "#FF4D00"
+    claude:
+      config_dir: "~/.claude-matt"
+    github:
+      username: "matthewdnye"
+      ssh_host: "github-matt"
+      ssh_key: "~/.ssh/id_matt"
+    vercel:
+      token: "${VERCEL_TOKEN_MATT}"
+    supabase:
+      token: "${SUPABASE_TOKEN_MATT}"
+    google_workspace:
+      config_dir: "~/.config/gws-matt"
+    git:
+      name: "Matt Nye"
+      email: "matt@matthewdnye.com"
+
+  gwen:
+    display: "Gwen Ives — Virtual COO"
+    type: ai-agent
+    color: "#a78bfa"
+    claude:
+      config_dir: "~/.claude-gwen"
+    github:
+      username: "gwen-ives"
+      ssh_host: "github-gwen"
+      ssh_key: "~/.ssh/id_gwen"
+    vercel:
+      token: "${VERCEL_TOKEN_GWEN}"
+    supabase:
+      token: "${SUPABASE_TOKEN_GWEN}"
+    google_workspace:
+      service_account: "~/.config/gws-keys/gwen-sa.json"
+    git:
+      name: "Gwen Ives"
+      email: "gwen.ives@nyecorp.com"
