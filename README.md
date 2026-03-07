@@ -29,11 +29,17 @@ shft off
 
 ## How It Works
 
-`shft` manages developer identity through environment variables. When you run `shft use matt`, it exports env vars like `CLAUDE_CONFIG_DIR`, `VERCEL_TOKEN`, `GIT_AUTHOR_NAME`, etc. — scoped to the current terminal session only.
+`shft` is a turnkey identity provisioning system. When you run `shft init`, it:
 
-No proxying, no daemons, no background processes. Just env vars.
+1. **Creates an isolated Claude Code instance** — full directory at `~/.shft/instances/<name>/` with shared config symlinked and auth copied from your existing install
+2. **Generates an SSH keypair** — `ed25519` key at `~/.ssh/id_<name>` and prints the public key for GitHub
+3. **Creates Google Workspace config dirs** — if configured
+4. **Writes SSH config entries** — `Host github-<name>` entries auto-added to `~/.ssh/config`
+5. **Installs a shell wrapper** — so `shft use matt` sets env vars in your current session
 
-The shell wrapper (installed by `shft init`) uses `eval "$(shft use matt --export)"` to set variables in your current shell. Other terminals are completely unaffected.
+When you run `shft use matt`, it exports env vars like `CLAUDE_CONFIG_DIR`, `VERCEL_TOKEN`, `GIT_AUTHOR_NAME`, etc. — scoped to the current terminal session only. Other terminals are unaffected.
+
+No proxying, no daemons, no background processes. Just env vars and isolated config dirs.
 
 ## Commands
 
@@ -94,7 +100,7 @@ Token values support:
 
 ## SSH Setup
 
-If you configure `ssh_host` and `ssh_key` for a persona's GitHub section, `shft init` and `shft new` will offer to write entries to `~/.ssh/config`:
+SSH keys and config entries are auto-provisioned during `shft init` / `shft new`. The generated entries in `~/.ssh/config`:
 
 ```
 # --- managed by shft (start) ---

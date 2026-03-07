@@ -1,8 +1,10 @@
+import fs from 'node:fs';
 import chalk from 'chalk';
 import { input, select, confirm } from '@inquirer/prompts';
 import { configExists, loadConfig, saveConfig, getConfigPath } from '../lib/config.js';
 import { writeSSHConfig } from '../lib/ssh.js';
 import { validateConfig } from '../lib/validate.js';
+import { provisionPersona, getInstanceDir } from '../lib/provision.js';
 import type { Persona } from '../types/index.js';
 
 export interface GatheredPersona {
@@ -31,46 +33,68 @@ export async function gatherPersona(suggestedName?: string): Promise<GatheredPer
 
   const persona: Persona = { display, type };
 
-  // Claude
-  if (await confirm({ message: 'Configure Claude Code?', default: true })) {
-    const configDir = await input({
-      message: 'Claude config directory:',
-      default: `~/.claude-${name}`,
-    });
-    persona.claude = { config_dir: configDir };
+  // Determine which tools to provision
+  const useClaude = await confirm({ message: 'Configure Claude Code?', default: true });
+  const useGitHub = await confirm({ message: 'Configure GitHub?', default: true });
+  const useVercel = await confirm({ message: 'Configure Vercel?', default: false });
+  const useSupabase = await confirm({ message: 'Configure Supabase?', default: false });
+  const useGWS = await confirm({ message: 'Configure Google Workspace?', default: false });
+  const useGit = await confirm({ message: 'Configure git identity?', default: true });
+
+  // Auto-provision resources
+  console.log('');
+  console.log(chalk.dim('  Provisioning resources...'));
+
+  const provisioned = provisionPersona(name, {
+    claude: useClaude,
+    github: useGitHub,
+    googleWorkspace: useGWS,
+  });
+
+  // Claude — auto-provisioned
+  if (useClaude && provisioned.claudeDir) {
+    persona.claude = { config_dir: provisioned.claudeDir };
+    console.log(chalk.green(`  + Claude instance: ${provisioned.claudeDir}`));
   }
 
-  // GitHub
-  if (await confirm({ message: 'Configure GitHub?', default: true })) {
+  // GitHub — auto-provisioned SSH key
+  if (useGitHub) {
     const username = await input({ message: 'GitHub username:' });
-    persona.github = { username };
+    persona.github = {
+      username,
+      ssh_host: `github-${name}`,
+      ssh_key: provisioned.sshKeyPath ?? `~/.ssh/id_${name}`,
+    };
 
-    if (await confirm({ message: 'Configure SSH key for GitHub?', default: true })) {
-      persona.github.ssh_host = await input({
-        message: 'SSH host alias:',
-        default: `github-${name}`,
-      });
-      persona.github.ssh_key = await input({
-        message: 'SSH private key path:',
-        default: `~/.ssh/id_${name}`,
-      });
+    if (provisioned.sshKeyPath) {
+      console.log(chalk.green(`  + SSH key: ${provisioned.sshKeyPath}`));
+      if (provisioned.sshPubKeyPath) {
+        const pubKey = fs.readFileSync(provisioned.sshPubKeyPath, 'utf-8').trim();
+        console.log('');
+        console.log(chalk.bold('  Add this public key to GitHub:'));
+        console.log(chalk.cyan(`  ${pubKey}`));
+        console.log(chalk.dim(`  https://github.com/settings/ssh/new`));
+        console.log('');
+      }
+    } else {
+      console.log(chalk.yellow(`  ! SSH key not generated — create manually: ssh-keygen -t ed25519 -f ~/.ssh/id_${name}`));
     }
   }
 
   // Vercel
-  if (await confirm({ message: 'Configure Vercel?', default: false })) {
+  if (useVercel) {
     const token = await input({ message: 'Vercel token (or ${ENV_VAR}):' });
     persona.vercel = { token };
   }
 
   // Supabase
-  if (await confirm({ message: 'Configure Supabase?', default: false })) {
+  if (useSupabase) {
     const token = await input({ message: 'Supabase access token (or ${ENV_VAR}):' });
     persona.supabase = { token };
   }
 
-  // Google Workspace
-  if (await confirm({ message: 'Configure Google Workspace?', default: false })) {
+  // Google Workspace — auto-provisioned dir
+  if (useGWS) {
     const gwsType = await select({
       message: 'Google Workspace auth type:',
       choices: [
@@ -79,11 +103,10 @@ export async function gatherPersona(suggestedName?: string): Promise<GatheredPer
       ],
     });
     if (gwsType === 'config_dir') {
-      const dir = await input({
-        message: 'Config directory path:',
-        default: `~/.config/gws-${name}`,
-      });
-      persona.google_workspace = { config_dir: dir };
+      persona.google_workspace = { config_dir: provisioned.gwsDir ?? `~/.config/gws-${name}` };
+      if (provisioned.gwsDir) {
+        console.log(chalk.green(`  + GWS config: ${provisioned.gwsDir}`));
+      }
     } else {
       const sa = await input({ message: 'Service account JSON path:' });
       persona.google_workspace = { service_account: sa };
@@ -91,10 +114,15 @@ export async function gatherPersona(suggestedName?: string): Promise<GatheredPer
   }
 
   // Git identity
-  if (await confirm({ message: 'Configure git identity?', default: true })) {
+  if (useGit) {
     const gitName = await input({ message: 'Git author name:' });
     const gitEmail = await input({ message: 'Git author email:' });
     persona.git = { name: gitName, email: gitEmail };
+  }
+
+  // Report warnings
+  for (const w of provisioned.warnings) {
+    console.log(chalk.yellow(`  ! ${w}`));
   }
 
   return { name, persona };
@@ -124,14 +152,8 @@ export async function newCommand(personaName: string): Promise<void> {
   console.log(chalk.green(`  Persona "${personaName}" added to ${getConfigPath()}`));
 
   if (persona.github?.ssh_host && persona.github?.ssh_key) {
-    const writeSSH = await confirm({
-      message: 'Update SSH config?',
-      default: true,
-    });
-    if (writeSSH) {
-      const result = writeSSHConfig(config);
-      console.log(chalk.green(`  SSH config updated (${result.written} entries)`));
-    }
+    const result = writeSSHConfig(config);
+    console.log(chalk.green(`  SSH config updated (${result.written} entries)`));
   }
 
   const validation = validateConfig(config);

@@ -71,16 +71,10 @@ export async function initCommand(): Promise<void> {
   console.log('');
   console.log(chalk.green(`  Config written to ${getConfigPath()}`));
 
-  // SSH config
+  // SSH config — auto-write, turnkey
   if (persona.github?.ssh_host && persona.github?.ssh_key) {
-    const writeSSH = await confirm({
-      message: 'Write SSH config entries for GitHub?',
-      default: true,
-    });
-    if (writeSSH) {
-      const result = writeSSHConfig(config);
-      console.log(chalk.green(`  SSH config updated (${result.written} entries)`));
-    }
+    const result = writeSSHConfig(config);
+    console.log(chalk.green(`  SSH config updated (${result.written} entries)`));
   }
 
   // Validation warnings

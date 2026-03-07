@@ -54,6 +54,36 @@ Build:        tsc (target ES2022, module NodeNext)
 - SSH comments: `# managed by shft`
 - Shell init: `~/.shft/shell-init.sh`
 
+## Turnkey Provisioning (CCS-style)
+
+`shft init` and `shft new` auto-provision all resources:
+
+- **Claude instances** — Full isolated dirs at `~/.shft/instances/<name>/` with symlinked shared config, copied `.claude.json` auth, and all data dirs
+- **SSH keypairs** — Auto-generated `~/.ssh/id_<name>` via `ssh-keygen -t ed25519`
+- **GWS config dirs** — Auto-created at `~/.config/gws-<name>/`
+- **SSH config entries** — Auto-written to `~/.ssh/config`
+
+### Instance Directory Layout (per persona)
+```
+~/.shft/instances/matt/
+├── .anthropic/           Auth tokens
+├── .claude.json          Copied from existing CCS/Claude install
+├── agents -> shared      Symlinked shared resources
+├── commands -> shared
+├── hooks -> shared
+├── plugins -> shared
+├── skills -> shared
+├── settings.json -> shared
+├── backups/              Per-instance data dirs
+├── cache/
+├── history.jsonl
+├── projects/
+├── session-env/
+└── ...
+```
+
+Source detection priority: CCS shared (`~/.ccs/shared/`) > default Claude (`~/.claude/`)
+
 ## File Structure
 
 ```
@@ -65,11 +95,12 @@ src/
 │   ├── list.ts           shft list
 │   ├── whoami.ts         shft whoami
 │   ├── status.ts         shft status
-│   ├── init.ts           shft init (interactive wizard)
-│   └── new.ts            shft new [name]
+│   ├── init.ts           shft init (interactive wizard + provisioning)
+│   └── new.ts            shft new [name] (with auto-provision)
 ├── lib/
 │   ├── config.ts         YAML loader, saver, getPersona
 │   ├── persona.ts        Token resolution (plain, ${ENV}, op:// future)
+│   ├── provision.ts      Turnkey resource provisioning (Claude, SSH, GWS)
 │   ├── shell.ts          Export statement generation (bash/zsh/fish)
 │   ├── ssh.ts            SSH config generation with merge strategy
 │   ├── validate.ts       Zod-based config validation
@@ -80,7 +111,7 @@ src/
 templates/
 └── example-config.yaml
 scripts/
-└── postinstall.ts
+└── postinstall.js
 ```
 
 ## GitHub Issues
