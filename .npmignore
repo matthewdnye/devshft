@@ -1,0 +1,10 @@
+src/
+tsconfig.json
+CLAUDE.md
+PRD.md
+TASKS.md
+*.test.ts
+*.d.ts.map
+*.js.map
+*.tsbuildinfo
+excalidraw.log
