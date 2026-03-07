@@ -20,7 +20,7 @@ SHFT is a CLI tool that switches a developer's complete identity across Claude C
 - js-yaml for config parsing
 - chalk for terminal color output
 - inquirer for interactive wizards
-- Published to npm as `shft-cli`
+- Published to npm as `devshft`
 
 **Repo structure to build:**
 ```
@@ -59,7 +59,7 @@ shft/
 
 - [ ] **0.1** Initialize repo — `git init`, create `.gitignore` (node_modules, dist, .env, *.js.map)
 - [ ] **0.2** Create `package.json` with:
-  - name: `shft-cli`
+  - name: `devshft`
   - bin: `{ "shft": "./dist/index.js" }`
   - type: `module`
   - scripts: `build`, `dev`, `prepublishOnly`
@@ -282,7 +282,7 @@ shft/
 
 - [ ] **4.2** Add `src/lib/version-check.ts`:
   - On run, async check npm registry for newer version
-  - If behind: `💡 New version available: x.x.x → npm i -g shft-cli`
+  - If behind: `💡 New version available: x.x.x → npm i -g devshft`
   - Non-blocking — doesn't delay command execution
 
 - [ ] **4.3** Error handling audit:
@@ -308,10 +308,10 @@ shft/
 
 - [ ] **4.7** Publish:
   - `npm publish --access public`
-  - Verify `npx shft-cli --version` works
+  - Verify `npx devshft --version` works
   - Test clean install on fresh terminal
 
-**Acceptance:** `npm i -g shft-cli && shft init` works end-to-end for a new user. Package is live on npm.
+**Acceptance:** `npm i -g devshft && shft init` works end-to-end for a new user. Package is live on npm.
 
 ---
 
@@ -340,7 +340,7 @@ shft/
 - [ ] **6.5** 1Password `op://` token resolution in `resolveTokenValue()`
 - [ ] **6.6** Token expiry detection — warn when Vercel/Supabase tokens are near expiry
 - [ ] **6.7** `shft audit` — timestamped log of which persona ran which commands
-- [ ] **6.8** Homebrew tap — `brew install shft-cli/tap/shft`
+- [ ] **6.8** Homebrew tap — `brew install devshft/tap/shft`
 
 ---
 

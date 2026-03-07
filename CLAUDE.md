@@ -1,11 +1,11 @@
-# CLAUDE.md — shft-cli Project Instructions
+# CLAUDE.md — devshft Project Instructions
 
 ## Project Overview
 
 **shft** is a CLI tool for developer identity orchestration. It switches a developer's complete identity across Claude Code, GitHub, Vercel, Supabase, and Google Workspace — per terminal session, with zero cross-session interference.
 
 - **Binary:** `shft` (NOT `shift` — avoids bash builtin conflict)
-- **npm package:** `shft-cli`
+- **npm package:** `devshft`
 - **Config dir:** `~/.shft/`
 - **Config file:** `~/.shft/config.yaml`
 - **Env var:** `$SHFT_ACTIVE_PERSONA`

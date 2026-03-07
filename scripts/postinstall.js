@@ -4,5 +4,5 @@ console.log(`
   SHFT installed.
 
   Next: shft init
-  Docs: https://github.com/matthewdnye/shft-cli
+  Docs: https://github.com/matthewdnye/devshft
 `);

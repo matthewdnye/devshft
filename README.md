@@ -5,7 +5,7 @@ Developer identity orchestration — switch your complete identity across Claude
 ## Install
 
 ```bash
-npm i -g shft-cli
+npm i -g devshft
 ```
 
 ## Quickstart

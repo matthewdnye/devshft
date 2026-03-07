@@ -10,7 +10,7 @@ The repo is greenfield (only LICENSE + TASKS.md exist). This plan covers buildin
 
 | Decision | Resolution |
 |---|---|
-| Binary name | `shft` (avoids bash builtin conflict). npm package: `shft-cli` |
+| Binary name | `shft` (avoids bash builtin conflict). npm package: `devshft` |
 | `conf` dependency | **Removed** — unused, conflicts with custom YAML loader |
 | `op://` 1Password | **Deferred to Phase 6** — Phase 1 supports plain strings + `${ENV_VAR}` only |
 | Config validation | **zod** — single source of truth for types + runtime validation |
@@ -33,7 +33,7 @@ The repo is greenfield (only LICENSE + TASKS.md exist). This plan covers buildin
 
 All references change from `shift` to `shft`:
 - Binary: `shft`
-- npm package: `shft-cli`
+- npm package: `devshft`
 - Config dir: `~/.shft/`
 - Config file: `~/.shft/config.yaml`
 - Shell init: `~/.shft/shell-init.sh`
@@ -46,7 +46,7 @@ All references change from `shift` to `shft`:
 
 **Files to create:**
 - `.gitignore`
-- `package.json` — name `shft-cli`, bin `{ "shft": "./dist/index.js" }`, deps: commander, js-yaml, chalk, @inquirer/prompts, ora, zod; devDeps: typescript, @types/node, @types/js-yaml, tsx, vitest
+- `package.json` — name `devshft`, bin `{ "shft": "./dist/index.js" }`, deps: commander, js-yaml, chalk, @inquirer/prompts, ora, zod; devDeps: typescript, @types/node, @types/js-yaml, tsx, vitest
 - `tsconfig.json` — target ES2022, module NodeNext, outDir ./dist, strict true
 - `src/types/index.ts` — zod schemas for Persona, ShftConfig, ToolConfig; export inferred TS types
 - `src/lib/config.ts` — loadConfig(), saveConfig(), getPersona(). No file-based active persona.
@@ -111,7 +111,7 @@ shft() {
 - `scripts/postinstall.ts`
 - Final build check: `npm run build`, `npm pack`, `npm link`, full manual test
 
-**Verify:** `npm i -g shft-cli && shft init` works end-to-end.
+**Verify:** `npm i -g devshft && shft init` works end-to-end.
 
 ## Verification Plan
 
