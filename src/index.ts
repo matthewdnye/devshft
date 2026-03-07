@@ -2,9 +2,12 @@
 
 import { createRequire } from 'node:module';
 import { Command } from 'commander';
+import { checkForUpdates } from './lib/version-check.js';
 
 const require = createRequire(import.meta.url);
 const pkg = require('../package.json');
+
+checkForUpdates();
 
 const program = new Command();
 
