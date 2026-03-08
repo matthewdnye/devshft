@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import chalk from 'chalk';
-import { input, select, confirm } from '@inquirer/prompts';
+import { confirm } from '@inquirer/prompts';
 import {
   configExists,
   getConfigDir,
@@ -16,6 +16,7 @@ import { gatherPersona } from './new.js';
 import type { ShftConfig } from '../types/index.js';
 
 const SHELL_INIT_FILE = path.join(getConfigDir(), 'shell-init.sh');
+const FISH_INIT_FILE = path.join(getConfigDir(), 'shell-init.fish');
 
 const SHELL_INIT_CONTENT = `# SHFT shell integration
 # Source this in your .zshrc/.bashrc:
@@ -32,13 +33,43 @@ shft() {
 }
 `;
 
-function detectRcFile(): string | undefined {
+const FISH_INIT_CONTENT = `# SHFT shell integration for fish
+# Source this in your config.fish:
+# source ~/.shft/shell-init.fish
+
+function shft
+    if test "$argv[1]" = "use" -a (count $argv) -ge 2
+        command shft use $argv[2..] --export | source
+        if test $pipestatus[1] -ne 0
+            return 1
+        end
+    else if test "$argv[1]" = "off"
+        command shft off --export | source
+        if test $pipestatus[1] -ne 0
+            return 1
+        end
+    else
+        command shft $argv
+    end
+end
+`;
+
+interface DetectedShell {
+  rcFile: string;
+  type: 'bash' | 'zsh' | 'fish';
+}
+
+function detectShell(): DetectedShell | undefined {
   const shell = process.env.SHELL ?? '';
-  if (shell.endsWith('/zsh')) return path.join(os.homedir(), '.zshrc');
+  if (shell.endsWith('/zsh')) return { rcFile: path.join(os.homedir(), '.zshrc'), type: 'zsh' };
   if (shell.endsWith('/bash')) {
     const profile = path.join(os.homedir(), '.bash_profile');
     const bashrc = path.join(os.homedir(), '.bashrc');
-    return fs.existsSync(profile) ? profile : bashrc;
+    return { rcFile: fs.existsSync(profile) ? profile : bashrc, type: 'bash' };
+  }
+  if (shell.endsWith('/fish')) {
+    const fishConfig = path.join(os.homedir(), '.config', 'fish', 'config.fish');
+    return { rcFile: fishConfig, type: 'fish' };
   }
   return undefined;
 }
@@ -90,20 +121,28 @@ export async function initCommand(): Promise<void> {
   // Shell init
   writeShellInit();
 
-  const rcFile = detectRcFile();
-  if (rcFile) {
+  const detected = detectShell();
+  if (detected) {
     const addSource = await confirm({
-      message: `Add shell integration to ${path.basename(rcFile)}?`,
+      message: `Add shell integration to ${path.basename(detected.rcFile)}?`,
       default: true,
     });
     if (addSource) {
-      const sourceLine = `\n# SHFT identity orchestration\nsource ~/.shft/shell-init.sh\n`;
-      const existing = fs.existsSync(rcFile) ? fs.readFileSync(rcFile, 'utf-8') : '';
-      if (existing.includes('source ~/.shft/shell-init.sh')) {
+      const initFile = detected.type === 'fish' ? 'shell-init.fish' : 'shell-init.sh';
+      const shftDir = getConfigDir();
+      const sourcePath = detected.type === 'fish' ? `${shftDir}/${initFile}` : `~/.shft/${initFile}`;
+      const sourceLine = `\n# SHFT identity orchestration\nsource ${sourcePath}\n`;
+      const existing = fs.existsSync(detected.rcFile) ? fs.readFileSync(detected.rcFile, 'utf-8') : '';
+      if (existing.includes(`source ${sourcePath}`) || existing.includes(`source ~/.shft/${initFile}`)) {
         console.log(chalk.dim('  Shell integration already in rc file.'));
       } else {
-        fs.appendFileSync(rcFile, sourceLine);
-        console.log(chalk.green(`  Added to ${rcFile}`));
+        // Ensure parent directory exists (fish config.fish may not exist yet)
+        const rcDir = path.dirname(detected.rcFile);
+        if (!fs.existsSync(rcDir)) {
+          fs.mkdirSync(rcDir, { recursive: true, mode: 0o700 });
+        }
+        fs.appendFileSync(detected.rcFile, sourceLine);
+        console.log(chalk.green(`  Added to ${detected.rcFile}`));
       }
     }
   }
@@ -121,4 +160,5 @@ function writeShellInit(): void {
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   }
   fs.writeFileSync(SHELL_INIT_FILE, SHELL_INIT_CONTENT, { mode: 0o644 });
+  fs.writeFileSync(FISH_INIT_FILE, FISH_INIT_CONTENT, { mode: 0o644 });
 }

@@ -76,7 +76,8 @@ program
     await newCommand(persona);
   });
 
-program.parseAsync().catch((err: Error) => {
-  process.stderr.write(`${err.message}\n`);
+program.parseAsync().catch((err: unknown) => {
+  const msg = err instanceof Error ? err.message : String(err);
+  process.stderr.write(`${msg}\n`);
   process.exit(1);
 });

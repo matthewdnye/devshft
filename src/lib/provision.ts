@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { getConfigDir } from './config.js';
 
 const HOME = os.homedir();
@@ -160,8 +160,9 @@ export function provisionSSHKey(personaName: string): { keyPath: string; pubPath
   }
 
   try {
-    execSync(
-      `ssh-keygen -t ed25519 -C "${personaName}@shft" -f "${keyPath}" -N ""`,
+    execFileSync(
+      'ssh-keygen',
+      ['-t', 'ed25519', '-C', `${personaName}@shft`, '-f', keyPath, '-N', ''],
       { stdio: 'pipe' },
     );
     return { keyPath, pubPath };

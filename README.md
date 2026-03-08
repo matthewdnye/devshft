@@ -35,7 +35,7 @@ shft off
 2. **Generates an SSH keypair** — `ed25519` key at `~/.ssh/id_<name>` and prints the public key for GitHub
 3. **Creates Google Workspace config dirs** — if configured
 4. **Writes SSH config entries** — `Host github-<name>` entries auto-added to `~/.ssh/config`
-5. **Installs a shell wrapper** — so `shft use matt` sets env vars in your current session
+5. **Installs a shell wrapper** — so `shft use matt` sets env vars in your current session (bash, zsh, and fish supported)
 
 When you run `shft use matt`, it exports env vars like `CLAUDE_CONFIG_DIR`, `VERCEL_TOKEN`, `GIT_AUTHOR_NAME`, etc. — scoped to the current terminal session only. Other terminals are unaffected.
 

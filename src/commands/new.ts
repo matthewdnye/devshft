@@ -166,6 +166,7 @@ export async function gatherPersona(suggestedName?: string): Promise<GatheredPer
     }
 
     if (!vercelToken) {
+      console.log(chalk.dim('    Tip: Use ${ENV_VAR} syntax to avoid storing tokens in plaintext.'));
       vercelToken = await input({ message: 'Vercel token (or ${ENV_VAR}):' });
     }
     persona.vercel = { token: vercelToken };
@@ -207,6 +208,7 @@ export async function gatherPersona(suggestedName?: string): Promise<GatheredPer
     }
 
     if (!supabaseToken) {
+      console.log(chalk.dim('    Tip: Use ${ENV_VAR} syntax to avoid storing tokens in plaintext.'));
       supabaseToken = await input({ message: 'Supabase access token (or ${ENV_VAR}):' });
     }
     persona.supabase = { token: supabaseToken };

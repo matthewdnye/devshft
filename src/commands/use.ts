@@ -18,7 +18,14 @@ export async function useCommand(
 ): Promise<void> {
   const config = loadConfig();
   const personaConfig = getPersona(config, persona);
-  const resolved = resolvePersona(persona, personaConfig);
+
+  let resolved;
+  try {
+    resolved = resolvePersona(persona, personaConfig);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    throw new Error(`Failed to resolve persona "${persona}": ${msg}`, { cause: err });
+  }
 
   if (options.export) {
     process.stdout.write(buildExports(resolved));
@@ -40,10 +47,10 @@ export async function useCommand(
     console.log(formatToolLine('GitHub', `${personaConfig.github.username}${ssh}`));
   }
   if (personaConfig.vercel) {
-    console.log(formatToolLine('Vercel', maskToken(resolved.env['VERCEL_TOKEN'])));
+    console.log(formatToolLine('Vercel', maskToken(resolved.env['VERCEL_TOKEN'] ?? '')));
   }
   if (personaConfig.supabase) {
-    console.log(formatToolLine('Supabase', maskToken(resolved.env['SUPABASE_ACCESS_TOKEN'])));
+    console.log(formatToolLine('Supabase', maskToken(resolved.env['SUPABASE_ACCESS_TOKEN'] ?? '')));
   }
   if (personaConfig.google_workspace) {
     const val = resolved.env['GWS_CONFIG_DIR'] ?? resolved.env['GWS_SERVICE_ACCOUNT'] ?? 'configured';
