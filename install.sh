@@ -55,9 +55,10 @@ cp "$TMPFILE" "${INSTALL_DIR}/shft-bundle.cjs"
 chmod 644 "${INSTALL_DIR}/shft-bundle.cjs"
 
 # Create wrapper that invokes node
-cat > "${INSTALL_DIR}/${BINARY_NAME}" <<WRAPPER
+cat > "${INSTALL_DIR}/${BINARY_NAME}" <<'WRAPPER'
 #!/bin/bash
-exec node "${INSTALL_DIR}/shft-bundle.cjs" "\$@"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+exec node "${SCRIPT_DIR}/shft-bundle.cjs" "$@"
 WRAPPER
 chmod 755 "${INSTALL_DIR}/${BINARY_NAME}"
 
@@ -72,7 +73,10 @@ if [[ ":$PATH:" != *":${INSTALL_DIR}:"* ]]; then
     *)    RC_FILE="" ;;
   esac
 
-  PATH_LINE="export PATH=\"\$HOME/.shft/bin:\$PATH\""
+  case "$SHELL_NAME" in
+    fish) PATH_LINE="fish_add_path \$HOME/.shft/bin" ;;
+    *)    PATH_LINE="export PATH=\"\$HOME/.shft/bin:\$PATH\"" ;;
+  esac
 
   if [ -n "$RC_FILE" ] && [ -f "$RC_FILE" ]; then
     if ! grep -q '.shft/bin' "$RC_FILE" 2>/dev/null; then

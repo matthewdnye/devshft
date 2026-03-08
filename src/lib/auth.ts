@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 
 const HOME = os.homedir();
 
@@ -13,16 +13,16 @@ export interface CLIStatus {
 
 function commandExists(cmd: string): boolean {
   try {
-    execSync(`command -v ${cmd}`, { stdio: 'pipe' });
+    execFileSync('which', [cmd], { stdio: 'pipe' });
     return true;
   } catch {
     return false;
   }
 }
 
-function runQuiet(cmd: string): string | undefined {
+function runQuiet(cmd: string, args: string[]): string | undefined {
   try {
-    return execSync(cmd, { stdio: 'pipe', timeout: 10000 }).toString().trim();
+    return execFileSync(cmd, args, { stdio: 'pipe', timeout: 10000 }).toString().trim();
   } catch {
     return undefined;
   }
@@ -35,7 +35,7 @@ export function checkGitHub(): CLIStatus {
     return { installed: false, authenticated: false };
   }
 
-  const status = runQuiet('gh auth status 2>&1');
+  const status = runQuiet('gh', ['auth', 'status']);
   if (!status || status.includes('not logged')) {
     return { installed: true, authenticated: false };
   }
@@ -62,10 +62,10 @@ export async function addSSHKeyToGitHub(
   if (!fs.existsSync(pubKeyPath)) return false;
 
   try {
-    execSync(
-      `gh ssh-key add "${pubKeyPath}" --title "${title}"`,
-      { stdio: 'pipe', timeout: 15000 },
-    );
+    execFileSync('gh', ['ssh-key', 'add', pubKeyPath, '--title', title], {
+      stdio: 'pipe',
+      timeout: 15000,
+    });
     return true;
   } catch {
     return false;
@@ -79,7 +79,7 @@ export function checkVercel(): CLIStatus {
     return { installed: false, authenticated: false };
   }
 
-  const whoami = runQuiet('vercel whoami 2>/dev/null');
+  const whoami = runQuiet('vercel', ['whoami']);
   if (!whoami) {
     return { installed: true, authenticated: false };
   }
@@ -113,7 +113,7 @@ export function runVercelLogin(): boolean {
   if (!commandExists('vercel')) return false;
 
   try {
-    execSync('vercel login', { stdio: 'inherit', timeout: 120000 });
+    execFileSync('vercel', ['login'], { stdio: 'inherit', timeout: 120000 });
     return true;
   } catch {
     return false;
@@ -162,7 +162,7 @@ export function runSupabaseLogin(): boolean {
   if (!commandExists('supabase')) return false;
 
   try {
-    execSync('supabase login', { stdio: 'inherit', timeout: 120000 });
+    execFileSync('supabase', ['login'], { stdio: 'inherit', timeout: 120000 });
     return true;
   } catch {
     return false;

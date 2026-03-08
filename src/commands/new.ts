@@ -139,6 +139,7 @@ export async function gatherPersona(suggestedName?: string): Promise<GatheredPer
       console.log(chalk.green(`  + Vercel CLI authenticated as ${vercelStatus.user}`));
       vercelToken = getVercelToken();
       if (vercelToken) {
+        console.log(chalk.dim('    Token will be stored in ~/.shft/config.yaml'));
         const useExisting = await confirm({
           message: 'Use existing Vercel token from CLI?',
           default: true,
@@ -179,6 +180,7 @@ export async function gatherPersona(suggestedName?: string): Promise<GatheredPer
       console.log(chalk.green('  + Supabase CLI authenticated'));
       supabaseToken = getSupabaseToken();
       if (supabaseToken) {
+        console.log(chalk.dim('    Token will be stored in ~/.shft/config.yaml'));
         const useExisting = await confirm({
           message: 'Use existing Supabase access token?',
           default: true,
