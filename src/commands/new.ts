@@ -5,6 +5,16 @@ import { configExists, loadConfig, saveConfig, getConfigPath } from '../lib/conf
 import { writeSSHConfig } from '../lib/ssh.js';
 import { validateConfig } from '../lib/validate.js';
 import { provisionPersona, getInstanceDir } from '../lib/provision.js';
+import {
+  checkGitHub,
+  addSSHKeyToGitHub,
+  checkVercel,
+  getVercelToken,
+  runVercelLogin,
+  checkSupabase,
+  getSupabaseToken,
+  runSupabaseLogin,
+} from '../lib/auth.js';
 import type { Persona } from '../types/index.js';
 
 export interface GatheredPersona {
@@ -57,9 +67,28 @@ export async function gatherPersona(suggestedName?: string): Promise<GatheredPer
     console.log(chalk.green(`  + Claude instance: ${provisioned.claudeDir}`));
   }
 
-  // GitHub — auto-provisioned SSH key
+  // GitHub — auto-provisioned SSH key + gh CLI integration
   if (useGitHub) {
-    const username = await input({ message: 'GitHub username:' });
+    const ghStatus = checkGitHub();
+
+    let username: string;
+    if (ghStatus.authenticated && ghStatus.user) {
+      console.log(chalk.green(`  + gh CLI authenticated as ${ghStatus.user}`));
+      const useDetected = await confirm({
+        message: `Use GitHub username "${ghStatus.user}"?`,
+        default: true,
+      });
+      username = useDetected ? ghStatus.user : await input({ message: 'GitHub username:' });
+    } else {
+      if (ghStatus.installed && !ghStatus.authenticated) {
+        console.log(chalk.yellow('  ! gh CLI found but not authenticated'));
+        console.log(chalk.dim('    Run: gh auth login'));
+      } else if (!ghStatus.installed) {
+        console.log(chalk.dim('  i gh CLI not found — SSH key must be added manually'));
+      }
+      username = await input({ message: 'GitHub username:' });
+    }
+
     persona.github = {
       username,
       ssh_host: `github-${name}`,
@@ -69,28 +98,116 @@ export async function gatherPersona(suggestedName?: string): Promise<GatheredPer
     if (provisioned.sshKeyPath) {
       console.log(chalk.green(`  + SSH key: ${provisioned.sshKeyPath}`));
       if (provisioned.sshPubKeyPath) {
-        const pubKey = fs.readFileSync(provisioned.sshPubKeyPath, 'utf-8').trim();
-        console.log('');
-        console.log(chalk.bold('  Add this public key to GitHub:'));
-        console.log(chalk.cyan(`  ${pubKey}`));
-        console.log(chalk.dim(`  https://github.com/settings/ssh/new`));
-        console.log('');
+        // Try auto-adding via gh CLI
+        let keyAdded = false;
+        if (ghStatus.authenticated) {
+          const autoAdd = await confirm({
+            message: 'Add SSH key to GitHub automatically via gh CLI?',
+            default: true,
+          });
+          if (autoAdd) {
+            const title = `shft-${name}`;
+            keyAdded = await addSSHKeyToGitHub(provisioned.sshPubKeyPath, title);
+            if (keyAdded) {
+              console.log(chalk.green(`  + SSH key added to GitHub as "${title}"`));
+            } else {
+              console.log(chalk.yellow('  ! Could not auto-add SSH key (may already exist)'));
+            }
+          }
+        }
+
+        if (!keyAdded) {
+          const pubKey = fs.readFileSync(provisioned.sshPubKeyPath, 'utf-8').trim();
+          console.log('');
+          console.log(chalk.bold('  Add this public key to GitHub:'));
+          console.log(chalk.cyan(`  ${pubKey}`));
+          console.log(chalk.dim(`  https://github.com/settings/ssh/new`));
+          console.log('');
+        }
       }
     } else {
       console.log(chalk.yellow(`  ! SSH key not generated — create manually: ssh-keygen -t ed25519 -f ~/.ssh/id_${name}`));
     }
   }
 
-  // Vercel
+  // Vercel — detect CLI, capture token
   if (useVercel) {
-    const token = await input({ message: 'Vercel token (or ${ENV_VAR}):' });
-    persona.vercel = { token };
+    const vercelStatus = checkVercel();
+    let vercelToken: string | undefined;
+
+    if (vercelStatus.authenticated && vercelStatus.user) {
+      console.log(chalk.green(`  + Vercel CLI authenticated as ${vercelStatus.user}`));
+      vercelToken = getVercelToken();
+      if (vercelToken) {
+        const useExisting = await confirm({
+          message: 'Use existing Vercel token from CLI?',
+          default: true,
+        });
+        if (!useExisting) vercelToken = undefined;
+      }
+    } else if (vercelStatus.installed && !vercelStatus.authenticated) {
+      console.log(chalk.yellow('  ! Vercel CLI found but not authenticated'));
+      const doLogin = await confirm({
+        message: 'Run "vercel login" now?',
+        default: true,
+      });
+      if (doLogin) {
+        const loginOk = runVercelLogin();
+        if (loginOk) {
+          vercelToken = getVercelToken();
+          console.log(chalk.green('  + Vercel authenticated'));
+        } else {
+          console.log(chalk.yellow('  ! Vercel login failed'));
+        }
+      }
+    } else if (!vercelStatus.installed) {
+      console.log(chalk.dim('  i Vercel CLI not found — enter token manually'));
+    }
+
+    if (!vercelToken) {
+      vercelToken = await input({ message: 'Vercel token (or ${ENV_VAR}):' });
+    }
+    persona.vercel = { token: vercelToken };
   }
 
-  // Supabase
+  // Supabase — detect CLI, capture token
   if (useSupabase) {
-    const token = await input({ message: 'Supabase access token (or ${ENV_VAR}):' });
-    persona.supabase = { token };
+    const supabaseStatus = checkSupabase();
+    let supabaseToken: string | undefined;
+
+    if (supabaseStatus.authenticated) {
+      console.log(chalk.green('  + Supabase CLI authenticated'));
+      supabaseToken = getSupabaseToken();
+      if (supabaseToken) {
+        const useExisting = await confirm({
+          message: 'Use existing Supabase access token?',
+          default: true,
+        });
+        if (!useExisting) supabaseToken = undefined;
+      }
+    } else if (supabaseStatus.installed && !supabaseStatus.authenticated) {
+      console.log(chalk.yellow('  ! Supabase CLI found but not authenticated'));
+      const doLogin = await confirm({
+        message: 'Run "supabase login" now?',
+        default: true,
+      });
+      if (doLogin) {
+        const loginOk = runSupabaseLogin();
+        if (loginOk) {
+          supabaseToken = getSupabaseToken();
+          console.log(chalk.green('  + Supabase authenticated'));
+        } else {
+          console.log(chalk.yellow('  ! Supabase login failed'));
+        }
+      }
+    } else if (!supabaseStatus.installed) {
+      console.log(chalk.dim('  i Supabase CLI not found — enter token manually'));
+    }
+
+    if (!supabaseToken) {
+      supabaseToken = await input({ message: 'Supabase access token (or ${ENV_VAR}):' });
+    }
+    persona.supabase = { token: supabaseToken };
   }
 
   // Google Workspace — auto-provisioned dir

@@ -1,8 +1,7 @@
 import https from 'node:https';
-import { createRequire } from 'node:module';
+import { getPackageInfo } from './package-info.js';
 
-const require = createRequire(import.meta.url);
-const pkg = require('../../package.json');
+const pkg = getPackageInfo();
 
 function fetchLatestVersion(packageName: string): Promise<string | null> {
   return new Promise((resolve) => {

@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "tsc",
+    "bundle": "node scripts/bundle.js",
     "dev": "tsx src/index.ts",
     "prepublishOnly": "npm run build",
     "test": "vitest run",
@@ -42,6 +43,7 @@
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^22.0.0",
+    "esbuild": "^0.27.3",
     "tsx": "^4.0.0",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"

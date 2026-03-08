@@ -1,11 +1,10 @@
 #!/usr/bin/env node
 
-import { createRequire } from 'node:module';
 import { Command } from 'commander';
 import { checkForUpdates } from './lib/version-check.js';
+import { getPackageInfo } from './lib/package-info.js';
 
-const require = createRequire(import.meta.url);
-const pkg = require('../package.json');
+const { version } = getPackageInfo();
 
 checkForUpdates();
 
@@ -14,7 +13,7 @@ const program = new Command();
 program
   .name('shft')
   .description('Developer identity orchestration — switch your complete identity per terminal session.')
-  .version(pkg.version);
+  .version(version);
 
 program
   .command('use <persona>')
